@@ -3,7 +3,7 @@ import { useLang } from '../i18n';
 import { formatDate } from '../lib/date';
 import Markdown from '../lib/markdown';
 import Dialog from './Dialog';
-import { Reveal, spotlight, Title } from './Motion';
+import { Reveal } from './Motion';
 
 export default function Blog({ blogs }) {
   const { lang, t } = useLang();
@@ -14,9 +14,9 @@ export default function Blog({ blogs }) {
   return (
     <section className="blog" id="blog">
       <div className="wrap">
-        <Title>{t.blogTitle}</Title>
+        <Reveal as="h2">{t.blogTitle}</Reveal>
         {blogs.map((blog) => (
-          <Reveal as="article" className="card" key={blog.id} {...spotlight}>
+          <Reveal as="article" key={blog.id}>
             <p className="meta">{date(blog.createdAt)}<br />{meta(blog)}</p>
             <div>
               <h3><button type="button" onClick={() => setOpen(blog)}>{blog.title}</button></h3>

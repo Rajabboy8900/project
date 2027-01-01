@@ -1,77 +1,60 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { useLang } from '../i18n';
+import Badge from './Badge';
 import Dialog from './Dialog';
-import Flow from './Flow';
-import { Reveal, spotlight, Title } from './Motion';
+import DripWord from './DripWord';
+import Marquee from './Marquee';
+import { Reveal } from './Motion';
 
 const splitTags = (tags) => tags.split(',').map((tag) => tag.trim()).filter(Boolean);
 const isLink = (url) => Boolean(url) && url !== '#';
-
 // "/icon.png" was the old placeholder, so it counts as "no screenshot".
-function Cover({ project }) {
-  const [broken, setBroken] = useState(false);
-  const src = project.imageUrl;
-  return (
-    <div className="cover">
-      {src && src !== '/icon.png' && !broken
-        ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} />
-        : <Flow tags={project.tags} />}
-    </div>
-  );
-}
+const shot = (project) => (project.imageUrl && project.imageUrl !== '/icon.png' ? project.imageUrl : null);
+
+// The second layer opens as a circle from wherever the cursor came in.
+const aim = (e) => {
+  const box = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--x', `${e.clientX - box.left}px`);
+  e.currentTarget.style.setProperty('--y', `${e.clientY - box.top}px`);
+};
 
 const Tags = ({ tags }) => <ul className="tags">{tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>;
 
-export default function Work({ projects: raw }) {
+export default function Work({ projects: raw, skills }) {
   const { lang, t } = useLang();
-  const [filter, setFilter] = useState(null);
   const [openId, setOpenId] = useState(null);
-
   const projects = useMemo(() => raw.map((p) => ({ ...p, tags: splitTags(p.tags) })), [raw]);
-  const filters = useMemo(() => {
-    const counts = {};
-    projects.forEach((p) => p.tags.forEach((tag) => { counts[tag] = (counts[tag] ?? 0) + 1; }));
-    return Object.keys(counts).filter((tag) => counts[tag] > 1).sort((a, b) => counts[b] - counts[a]).slice(0, 6);
-  }, [projects]);
-
-  const shown = filter ? projects.filter((p) => p.tags.includes(filter)) : projects;
   const open = projects.find((p) => p.id === openId);
 
   return (
     <section className="work" id="work">
       <div className="wrap">
-        <Title>{t.workTitle}</Title>
-        <div className="filters" role="group" aria-label={t.workTitle}>
-          {[null, ...filters].map((tag) => (
-            <button key={tag ?? 'all'} type="button" aria-pressed={filter === tag} onClick={() => setFilter(tag)}>
-              {filter === tag && <motion.i layoutId="filter" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-              <span>{tag ?? t.all}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* Each card sticks a little lower than the last, so they pile up into a deck */}
-        <div className="deck" key={filter ?? 'all'}>
-          {shown.map((project, i) => (
-            <div className="slot" key={project.id} style={{ '--i': i }}>
-              <Reveal as="article" className="card" {...spotlight}>
-                <div className="text">
-                  <h3><button type="button" onClick={() => setOpenId(project.id)}>{project.title}</button></h3>
-                  <p>{(lang === 'uz' && project.longDescription) || project.description}</p>
-                  <Tags tags={project.tags} />
-                  <span className="more" aria-hidden="true">{t.details}</span>
-                </div>
-                <Cover project={project} />
-              </Reveal>
+        <h2 className="sr">{t.workTitle}</h2>
+        <DripWord key={lang} text={t.workWord} />
+      </div>
+      <Marquee skills={skills} />
+      <div className={`wrap cards ${projects.length % 2 ? 'odd' : ''}`}>
+        {projects.map((project) => (
+          <Reveal as="article" key={project.id} onPointerEnter={aim} onPointerLeave={aim}>
+            <div className="front">
+              {shot(project) && <img src={shot(project)} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} />}
+              <h3><button type="button" onClick={() => setOpenId(project.id)}>{project.title}</button></h3>
+              <p aria-hidden="true">{project.tags.join(', ')}</p>
+              <span className="plus" aria-hidden="true" />
             </div>
-          ))}
-        </div>
+            <div className="back">
+              <b aria-hidden="true">{project.title}</b>
+              <p>{(lang === 'uz' && project.longDescription) || project.description}</p>
+              <Tags tags={project.tags} />
+              <Badge text={t.details} />
+            </div>
+          </Reveal>
+        ))}
       </div>
 
       {open && (
         <Dialog label={open.title} onClose={() => setOpenId(null)}>
-          <Cover project={open} />
+          {shot(open) && <img className="shot" src={shot(open)} alt="" />}
           <div className="body">
             <h2>{open.title}</h2>
             <Tags tags={open.tags} />

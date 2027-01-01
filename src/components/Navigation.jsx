@@ -39,14 +39,12 @@ export default function Navigation({ hasBlog }) {
       <motion.div className="progress" style={{ scaleX: progress }} />
       <div className="wrap">
         <a className="logo" href="#home" onClick={() => setOpen(false)}>
-          <img src="/favicon.svg" alt="" width="30" height="30" />
           RajabboyDev
         </a>
         <nav id="menu" className={open ? 'open' : ''}>
           {items.map((id) => (
             <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined} onClick={() => setOpen(false)}>
-              {active === id && <motion.i layoutId="here" transition={{ type: 'spring', stiffness: 380, damping: 34 }} />}
-              <span>{t.nav[id]}</span>
+              {t.nav[id]}
             </a>
           ))}
         </nav>

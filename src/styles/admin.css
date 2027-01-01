@@ -7,7 +7,7 @@
 .admin button { min-height: 44px; padding: 0 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 5px; }
 .admin button:hover { text-decoration-color: var(--sky); text-decoration-thickness: 2px; }
 .admin button:disabled { opacity: .6; cursor: wait; }
-.admin .primary { background: var(--violet); color: #09090f; border-radius: 12px; text-decoration: none; padding-inline: 30px; }
+.admin .primary { background: var(--violet); color: var(--dark); border-radius: 12px; text-decoration: none; padding-inline: 30px; }
 .admin .primary:hover { background: var(--sky); }
 .admin .danger { color: var(--red); }
 .admin > nav { display: flex; overflow-x: auto; background: var(--card); border-bottom: 1px solid var(--line); }
@@ -16,7 +16,7 @@
 .admin > main { padding-block: 34px 90px; }
 .admin form { display: grid; gap: 18px; align-content: start; }
 .admin label { display: grid; gap: 6px; font-weight: 600; }
-.admin input, .admin textarea, .admin select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #55556e; border-radius: 12px; background: #0c0c14; font-weight: 400; resize: vertical; }
+.admin input, .admin textarea, .admin select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--field); border-radius: 12px; background: var(--card); font-weight: 400; resize: vertical; }
 .admin :is(input, textarea, select):focus { border-color: var(--violet); outline: 2px solid var(--violet); outline-offset: 0; }
 .admin .row { display: flex; gap: 8px; }
 .admin .error { min-height: 1.6em; color: var(--red); font-weight: 600; }

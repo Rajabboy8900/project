@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { MotionConfig } from 'framer-motion';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import About from './components/About';
 import Blog from './components/Blog';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import Hero from './components/Hero';
-import Marquee from './components/Marquee';
+import Cursor from './components/Cursor';
+import Loader, { shouldGreet } from './components/Loader';
 import Navigation from './components/Navigation';
 import Skills from './components/Skills';
 import Work from './components/Work';
@@ -36,17 +37,21 @@ function Site() {
   const projects = useList('/projects', defaultProjects);
   const blogs = useList('/blogs', NO_POSTS);
 
+  const [greeting, setGreeting] = useState(shouldGreet);
+  const greeted = useCallback(() => setGreeting(false), []);
+
   useEffect(() => track('view'), []);
 
   return (
     <MotionConfig reducedMotion="user">
+      <AnimatePresence>{greeting && <Loader key="loader" onDone={greeted} />}</AnimatePresence>
+      <Cursor />
       <Navigation hasBlog={blogs.length > 0} />
       <main>
-        <Hero />
-        <Marquee skills={skills} />
+        <Hero ready={!greeting} />
         <About />
         <Skills skills={skills} />
-        <Work projects={projects} />
+        <Work projects={projects} skills={skills} />
         {blogs.length > 0 && <Blog blogs={blogs} />}
         <Contact />
       </main>

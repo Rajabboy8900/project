@@ -2,7 +2,7 @@
 
 Backend dasturchi portfoliosi: ikki tilli sayt (o‘zbekcha va inglizcha), admin panel va API.
 
-Bosh sahifadagi zarralar sferasi shunchaki bezak emas: uni bosganda serverga haqiqiy `GET /api/health` so‘rovi ketadi, javob kodi va vaqti ekranda ko‘rinadi.
+Bosh sahifadagi ism WebGL bilan chizilgan: sayt ochilganda va kursor tekkanda suyuqlikdek to‘lqinlanadi. Ranglar ikkita: `#141414` va `#2BEE34`, qolgan tuslar shulardan hosil qilinadi (`src/styles/site.css` boshida).
 
 | Qism | Texnologiya | Joyi |
 |---|---|---|

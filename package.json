@@ -10,6 +10,8 @@
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.2",
     "@fontsource-variable/geist-mono": "^6.0.2",
+    "@fontsource/anton": "^6.0.2",
+    "@fontsource/borel": "^6.0.2",
     "framer-motion": "^10.16.16",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"

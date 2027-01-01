@@ -15,7 +15,7 @@ const COLLECTIONS = {
       { name: 'longDescription', label: 'Batafsil tavsif (o‘zbekcha)', rows: 5, max: 10000 },
       { name: 'link', label: 'Sayt havolasi (https://…)', max: 2000 },
       { name: 'githubLink', label: 'GitHub havolasi (https://…)', max: 2000 },
-      { name: 'imageUrl', label: 'Rasm havolasi (bo‘sh bo‘lsa, sxema chiqadi)', max: 2000 },
+      { name: 'imageUrl', label: 'Rasm havolasi (ixtiyoriy)', max: 2000 },
     ],
     columns: ['title', 'tags'],
   },

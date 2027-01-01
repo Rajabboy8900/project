@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLang } from '../i18n';
 import { api } from '../lib/api';
-import { EMAIL, PHONE, PHONE_TEXT } from '../links';
-import { Reveal, spotlight, Title } from './Motion';
+import { EMAIL, PHONE, PHONE_TEXT, socials } from '../links';
+import { Reveal } from './Motion';
 
+const telegram = socials.find((s) => s.type === 'telegram');
 const EMPTY = { name: '', email: '', message: '' };
 const swap = {
   initial: { opacity: 0, y: 24 },
@@ -36,15 +37,23 @@ export default function Contact() {
     <section className="contact" id="contact">
       <div className="wrap">
         <div>
-          <Title>{t.contactTitle}</Title>
+          <Reveal as="h2">{t.contactTitle}</Reveal>
           <Reveal as="p">{t.contactText}</Reveal>
           <Reveal className="direct" delay={0.1}>
-            <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-            <a href={`tel:${PHONE}`}>{PHONE_TEXT}</a>
+            {[
+              ['Email', `mailto:${EMAIL}`, EMAIL],
+              [t.phone, `tel:${PHONE}`, PHONE_TEXT],
+              ['Telegram', telegram.href, telegram.href.replace('https://t.me/', '@')],
+            ].map(([label, href, text]) => (
+              <a key={label} href={href}>
+                <span>{label}</span>{text}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>
+              </a>
+            ))}
           </Reveal>
         </div>
 
-        <Reveal className="panel card" delay={0.1} {...spotlight}>
+        <Reveal className="panel" delay={0.1}>
           <AnimatePresence mode="wait" initial={false}>
             {state === 'sent' ? (
               <motion.div className="sent" key="sent" role="status" {...swap}>
