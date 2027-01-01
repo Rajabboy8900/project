@@ -2,11 +2,11 @@
 
 Backend dasturchi portfoliosi: ikki tilli sayt (o‘zbekcha va inglizcha), admin panel va API.
 
-Bosh sahifadagi koshinli gumbaz bezak emas: uni bosganda serverga haqiqiy `GET /api/health` so‘rovi ketadi, javob kodi va vaqti ekranda ko‘rinadi.
+Bosh sahifadagi zarralar sferasi shunchaki bezak emas: uni bosganda serverga haqiqiy `GET /api/health` so‘rovi ketadi, javob kodi va vaqti ekranda ko‘rinadi.
 
 | Qism | Texnologiya | Joyi |
 |---|---|---|
-| Frontend | React 18, Vite, Framer Motion, Canvas | Vercel |
+| Frontend | React 18, Vite, Framer Motion, WebGL | Vercel |
 | Backend | Express, TypeScript, Prisma, Zod, JWT | Render |
 | Baza | PostgreSQL | `DATABASE_URL` |
 

@@ -1,5 +1,5 @@
-import '@fontsource-variable/red-hat-display/wght.css';
-import '@fontsource-variable/red-hat-text/wght.css';
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/geist-mono/wght.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';

@@ -5,6 +5,7 @@ import Blog from './components/Blog';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import Hero from './components/Hero';
+import Marquee from './components/Marquee';
 import Navigation from './components/Navigation';
 import Skills from './components/Skills';
 import Work from './components/Work';
@@ -42,6 +43,7 @@ function Site() {
       <Navigation hasBlog={blogs.length > 0} />
       <main>
         <Hero />
+        <Marquee skills={skills} />
         <About />
         <Skills skills={skills} />
         <Work projects={projects} />

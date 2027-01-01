@@ -45,7 +45,8 @@ export default function Navigation({ hasBlog }) {
         <nav id="menu" className={open ? 'open' : ''}>
           {items.map((id) => (
             <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined} onClick={() => setOpen(false)}>
-              {t.nav[id]}
+              {active === id && <motion.i layoutId="here" transition={{ type: 'spring', stiffness: 380, damping: 34 }} />}
+              <span>{t.nav[id]}</span>
             </a>
           ))}
         </nav>

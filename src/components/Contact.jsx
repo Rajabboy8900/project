@@ -3,8 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useLang } from '../i18n';
 import { api } from '../lib/api';
 import { EMAIL, PHONE, PHONE_TEXT } from '../links';
-import { Reveal, Title } from './Motion';
-import Rosette from './Rosette';
+import { Reveal, spotlight, Title } from './Motion';
 
 const EMPTY = { name: '', email: '', message: '' };
 const swap = {
@@ -45,17 +44,14 @@ export default function Contact() {
           </Reveal>
         </div>
 
-        <Reveal className="panel" delay={0.1}>
+        <Reveal className="panel card" delay={0.1} {...spotlight}>
           <AnimatePresence mode="wait" initial={false}>
             {state === 'sent' ? (
               <motion.div className="sent" key="sent" role="status" {...swap}>
-                <motion.div
-                  initial={{ scale: 0, rotate: -180 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ type: 'spring', stiffness: 80, damping: 11 }}
-                >
-                  <Rosette full seed={0} />
-                </motion.div>
+                <svg viewBox="0 0 96 96" aria-hidden="true">
+                  <motion.circle cx="48" cy="48" r="44" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: 'easeInOut' }} />
+                  <motion.path d="M30 49l13 13 24-27" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.7, ease: 'easeOut' }} />
+                </svg>
                 <h3>{t.sentTitle}</h3>
                 <p>{t.sentText}</p>
                 <button type="button" className="btn line" onClick={() => setState('idle')}>{t.again}</button>
