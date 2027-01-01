@@ -1,84 +1,72 @@
-import { motion } from 'framer-motion';
-import { useState } from 'react';
-import '../styles/navigation.css';
+import { useEffect, useState } from 'react';
+import { motion, useScroll, useSpring } from 'framer-motion';
+import { useLang } from '../i18n';
 
-export default function Navigation() {
-  const [isOpen, setIsOpen] = useState(false);
+export default function Navigation({ hasBlog }) {
+  const { lang, setLang, t } = useLang();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState('');
+  const [solid, setSolid] = useState(false);
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 28 });
+  const items = ['about', 'skills', 'work', ...(hasBlog ? ['blog'] : []), 'contact'];
 
-  const menuVariants = {
-    hidden: { opacity: 0, y: -10 },
-    visible: (i) => ({
-      opacity: 1,
-      y: 0,
-      transition: { delay: i * 0.05 },
-    }),
-  };
+  useEffect(() => {
+    const onScroll = () => setSolid(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-  const mobileMenuVariants = {
-    hidden: { opacity: 0, height: 0 },
-    visible: { opacity: 1, height: 'auto', transition: { duration: 0.3 } },
-  };
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: '-45% 0px -50%' }
+    );
+    document.querySelectorAll('main section[id]').forEach((s) => observer.observe(s));
+    return () => observer.disconnect();
+  }, [hasBlog]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   return (
-    <motion.nav
-      className="nav"
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-    >
-      <div className="nav-container">
-        <motion.div
-          className="nav-logo"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-        >
-          <a href="#home">RajabboyDev</a>
-        </motion.div>
-
-        <ul className="nav-menu desktop">
-          {['Home', 'About', 'Skills', 'Work', 'Blog', 'Contact'].map((item, i) => (
-            <motion.li
-              key={item}
-              custom={i}
-              variants={menuVariants}
-              initial="hidden"
-              animate="visible"
-            >
-              <a href={`#${item.toLowerCase()}`}>{item}</a>
-            </motion.li>
+    <header className={`nav ${solid || open ? 'solid' : ''}`}>
+      <motion.div className="progress" style={{ scaleX: progress }} />
+      <div className="wrap">
+        <a className="logo" href="#home" onClick={() => setOpen(false)}>
+          <img src="/favicon.svg" alt="" width="30" height="30" />
+          RajabboyDev
+        </a>
+        <nav id="menu" className={open ? 'open' : ''}>
+          {items.map((id) => (
+            <a key={id} href={`#${id}`} aria-current={active === id ? 'true' : undefined} onClick={() => setOpen(false)}>
+              {t.nav[id]}
+            </a>
           ))}
-        </ul>
-
-        <motion.button
-          className="nav-pattern"
-          whileHover={{ scale: 1.1, rotate: 2 }}
-          whileTap={{ scale: 0.95 }}
+        </nav>
+        <div className="langs" role="group" aria-label="Language / Til">
+          {['uz', 'en'].map((code) => (
+            <button key={code} type="button" aria-pressed={lang === code} onClick={() => setLang(code)}>
+              {code.toUpperCase()}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="burger"
+          aria-label={t.menu}
+          aria-expanded={open}
+          aria-controls="menu"
+          onClick={() => setOpen(!open)}
         >
-          <img src="/ornament.svg" alt="pattern" className="pattern-icon" />
-          UzPattern
-        </motion.button>
-
-        <button className="nav-toggle mobile" onClick={() => setIsOpen(!isOpen)}>
-          <span></span>
-          <span></span>
-          <span></span>
+          <i /><i />
         </button>
-
-        <motion.ul
-          className="nav-menu mobile"
-          variants={mobileMenuVariants}
-          initial="hidden"
-          animate={isOpen ? 'visible' : 'hidden'}
-        >
-          {['Home', 'About', 'Skills', 'Work', 'Blog', 'Contact'].map((item) => (
-            <li key={item}>
-              <a href={`#${item.toLowerCase()}`} onClick={() => setIsOpen(false)}>
-                {item}
-              </a>
-            </li>
-          ))}
-        </motion.ul>
       </div>
-    </motion.nav>
+    </header>
   );
 }

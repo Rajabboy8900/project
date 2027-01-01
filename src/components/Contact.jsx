@@ -1,152 +1,84 @@
-import { motion } from 'framer-motion';
 import { useState } from 'react';
-import { API_URL } from '../config';
-import '../styles/contact.css';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useLang } from '../i18n';
+import { api } from '../lib/api';
+import { EMAIL, PHONE, PHONE_TEXT } from '../links';
+import { Reveal, Title } from './Motion';
+import Rosette from './Rosette';
+
+const EMPTY = { name: '', email: '', message: '' };
+const swap = {
+  initial: { opacity: 0, y: 24 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -24 },
+  transition: { duration: 0.35 },
+};
 
 export default function Contact() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    message: '',
-  });
+  const { t } = useLang();
+  const [form, setForm] = useState(EMPTY);
+  const [state, setState] = useState('idle'); // idle | sending | sent | error | limited
 
-  const [status, setStatus] = useState({ type: '', msg: '' });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1 },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1, y: 0,
-      transition: { duration: 0.6 },
-    },
-  };
-
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setStatus({ type: '', msg: '' });
-
+    setState('sending');
     try {
-      const response = await fetch(`${API_URL}/api/contact`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      if (response.ok) {
-        setStatus({ type: 'success', msg: "Xabar yuborildi! Tez orada javob beraman. ✅" });
-        setFormData({ name: '', email: '', message: '' });
-      } else {
-        throw new Error();
-      }
+      await api('/contact', { method: 'POST', body: form });
+      setForm(EMPTY);
+      setState('sent');
     } catch (error) {
-      setStatus({ type: 'error', msg: "Xatolik yuz berdi. Iltimos, qayta urinib ko'ring. ❌" });
-    } finally {
-      setIsSubmitting(false);
-      setTimeout(() => setStatus({ type: '', msg: '' }), 5000);
+      setState(error.status === 429 ? 'limited' : 'error');
     }
-  };
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   return (
     <section className="contact" id="contact">
-      <div className="container">
-        <motion.div
-          className="section-header"
-          initial={{ opacity: 0, y: -20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: true }}
-        >
-          <h2>Get in Touch</h2>
-          <div className="underline"></div>
-        </motion.div>
+      <div className="wrap">
+        <div>
+          <Title>{t.contactTitle}</Title>
+          <Reveal as="p">{t.contactText}</Reveal>
+          <Reveal className="direct" delay={0.1}>
+            <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+            <a href={`tel:${PHONE}`}>{PHONE_TEXT}</a>
+          </Reveal>
+        </div>
 
-        <motion.div 
-          className="contact-content"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-        >
-          <motion.div className="contact-text" variants={itemVariants}>
-            <p>Have a project in mind? Let's work together and create something amazing.</p>
-            <div className="contact-links">
-              <motion.a href="mailto:rajabbboyrajabov@gmail.com" whileHover={{ x: 5 }}>
-                rajabbboyrajabov@gmail.com
-              </motion.a>
-              <motion.a href="tel:+998978546100" whileHover={{ x: 5 }}>
-                +998978546100
-              </motion.a>
-            </div>
-          </motion.div>
-
-          <motion.form className="contact-form" onSubmit={handleSubmit} variants={itemVariants}>
-            <div className="form-group">
-              <input
-                type="text"
-                name="name"
-                placeholder="Ismingiz"
-                value={formData.name}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <input
-                type="email"
-                name="email"
-                placeholder="Emailingiz"
-                value={formData.email}
-                onChange={handleChange}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <textarea
-                name="message"
-                placeholder="Xabaringiz"
-                rows="5"
-                value={formData.message}
-                onChange={handleChange}
-                required
-              ></textarea>
-            </div>
-
-            <motion.button
-              type="submit"
-              className="submit-btn"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Yuborilmoqda...' : 'Send Message'}
-            </motion.button>
-
-            {status.msg && (
-              <motion.p
-                className={`status-message ${status.type}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-              >
-                {status.msg}
-              </motion.p>
+        <Reveal className="panel" delay={0.1}>
+          <AnimatePresence mode="wait" initial={false}>
+            {state === 'sent' ? (
+              <motion.div className="sent" key="sent" role="status" {...swap}>
+                <motion.div
+                  initial={{ scale: 0, rotate: -180 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: 'spring', stiffness: 80, damping: 11 }}
+                >
+                  <Rosette full seed={0} />
+                </motion.div>
+                <h3>{t.sentTitle}</h3>
+                <p>{t.sentText}</p>
+                <button type="button" className="btn line" onClick={() => setState('idle')}>{t.again}</button>
+              </motion.div>
+            ) : (
+              <motion.form key="form" onSubmit={submit} {...swap}>
+                <label htmlFor="name">{t.name}</label>
+                <input id="name" name="name" autoComplete="name" maxLength={100} required value={form.name} onChange={change} />
+                <label htmlFor="email">{t.email}</label>
+                <input id="email" name="email" type="email" autoComplete="email" maxLength={200} required value={form.email} onChange={change} />
+                <label htmlFor="message">{t.message}</label>
+                <textarea id="message" name="message" rows={5} maxLength={5000} required value={form.message} onChange={change} />
+                <button type="submit" className="btn" disabled={state === 'sending'}>
+                  {state === 'sending' ? t.sending : t.send}
+                </button>
+                <p className="error" role="alert">
+                  {state === 'error' && t.sendFail}
+                  {state === 'limited' && t.tooMany}
+                </p>
+              </motion.form>
             )}
-          </motion.form>
-        </motion.div>
+          </AnimatePresence>
+        </Reveal>
       </div>
     </section>
   );

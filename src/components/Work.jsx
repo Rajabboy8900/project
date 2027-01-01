@@ -1,221 +1,96 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { useState, useEffect } from 'react';
-import { API_URL } from '../config';
-import '../styles/work.css';
+import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useLang } from '../i18n';
+import Dialog from './Dialog';
+import { Title } from './Motion';
+import Rosette from './Rosette';
 
-const defaultProjects = [
-  {
-    id: 1,
-    title: 'FastFood Delivery Backend',
-    description:
-      'Complete backend architecture for a delivery service, including authentication, JWT/refresh tokens, role-based access, products, categories, orders, branches, and couriers. Built with TypeScript, Node.js, and Prisma.',
-    longDescription: 'Bu loyiha tezkor yetkazib berish (FastFood Delivery) xizmatlari uchun yaratilgan to\'liq API tizimidir. Tizimda xaridorlar, kurerlar, filiallar va administratorlar uchun alohida roliklar mavjud. Buyurtma yaratilganda real-vaqtda kurerlarga bildirishnoma boradi. Shuningdek, JWT tokenlar bilan xavfsizlik va refresh token mexanizmi o\'rnatilgan. Baza bilan tezkor ishlash uchun Prisma ORM va PostgreSQL ishlatilgan.',
-    tags: ['TypeScript', 'Node.js', 'Prisma', 'PostgreSQL'],
-    link: '#',
-    githubLink: 'https://github.com/Rajabboy8900',
-    imageUrl: '/icon.png',
-  },
-  {
-    id: 2,
-    title: 'CRM Management System',
-    description:
-      'Advanced CRM backend with modules for students, groups, payments, attendance, filtering, pagination, notifications, and full admin authentication. Built using NestJS and PostgreSQL.',
-    longDescription: 'O\'quv markazlari faoliyatini avtomatlashtirish uchun mo\'ljallangan yirik CRM tizimi backendi. O\'quvchilar guruhlari, davomat nazorati, oylik to\'lovlar tizimi va sms-xabarnomalar moduli mavjud. NestJS freymvorkining eng so\'nggi arxitekturaviy yondashuvlari (CQRS, microservices) asosida yozilgan. Tizimda to\'liq audit va loglar yuritiladi.',
-    tags: ['NestJS', 'PostgreSQL', 'Prisma', 'JWT'],
-    link: '#',
-    githubLink: 'https://github.com/Rajabboy8900',
-    imageUrl: '/icon.png',
-  },
-  {
-    id: 4,
-    title: 'Telegram Quiz Bot Backend',
-    description:
-      'Telegram bot backend supporting quiz logic, scoring system, difficulty levels, user statistics, and real-time question delivery. Built with Telegraf and PostgreSQL.',
-    longDescription: 'Foydalanuvchilar o\'tishida bilimlar darajasini sinash uchun Telegram viktorina bot. Telegraf.js kutubxonasi yordamida yozilgan. Tezkor hisob-kitoblar va keshlar uchun Redis ishlatilgan. Har bir foydalanuvchining shaxsiy reytingi va yutuqlari ma\'lumotlar bazasida saqlanadi. Savollar dinamik ravishda toifalarga qarab taqsimlanadi.',
-    tags: ['Node.js', 'Telegraf', 'PostgreSQL', 'Redis'],
-    link: '#',
-    githubLink: 'https://github.com/Rajabboy8900',
-    imageUrl: '/icon.png',
-  },
-];
+const splitTags = (tags) => tags.split(',').map((tag) => tag.trim()).filter(Boolean);
+const isLink = (url) => Boolean(url) && url !== '#';
 
-export default function Work() {
-  const [projects, setProjects] = useState(defaultProjects);
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [activeFilter, setActiveFilter] = useState('All');
+// "/icon.png" was the old placeholder, so it counts as "no screenshot".
+function Cover({ project }) {
+  const [broken, setBroken] = useState(false);
+  const src = project.imageUrl;
+  return (
+    <div className="cover">
+      {src && src !== '/icon.png' && !broken
+        ? <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} />
+        : <Rosette seed={project.id} />}
+    </div>
+  );
+}
 
-  useEffect(() => {
-    fetch(`${API_URL}/api/projects`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          const parsed = data.map((p) => ({
-            ...p,
-            tags: typeof p.tags === 'string' ? p.tags.split(',') : p.tags,
-          }));
-          setProjects(parsed);
-        }
-      })
-      .catch((err) => console.log('Error fetching projects, using static data', err));
-  }, []);
+export default function Work({ projects: raw }) {
+  const { lang, t } = useLang();
+  const [filter, setFilter] = useState(null);
+  const [openId, setOpenId] = useState(null);
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-      },
-    },
-  };
+  const projects = useMemo(() => raw.map((p) => ({ ...p, tags: splitTags(p.tags) })), [raw]);
+  const filters = useMemo(() => {
+    const counts = {};
+    projects.forEach((p) => p.tags.forEach((tag) => { counts[tag] = (counts[tag] ?? 0) + 1; }));
+    return Object.keys(counts).filter((tag) => counts[tag] > 1).sort((a, b) => counts[b] - counts[a]).slice(0, 6);
+  }, [projects]);
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6 },
-    },
-  };
-
-  const filters = ['All', 'Node.js', 'NestJS', 'PostgreSQL', 'TypeScript', 'MongoDB'];
-
-  const filteredProjects = activeFilter === 'All'
-    ? projects
-    : projects.filter((project) => 
-        project.tags && project.tags.some(tag => tag.toLowerCase().includes(activeFilter.toLowerCase()))
-      );
+  const shown = filter ? projects.filter((p) => p.tags.includes(filter)) : projects;
+  const open = projects.find((p) => p.id === openId);
 
   return (
     <section className="work" id="work">
-      <div className="container">
-        <motion.div
-          className="section-header"
-          initial={{ opacity: 0, y: -20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: true }}
-        >
-          <h2>Work</h2>
-          <div className="underline"></div>
-        </motion.div>
-
-        {/* Project Filters */}
-        <div className="work-filters">
-          {filters.map((filter) => (
-            <button
-              key={filter}
-              className={`filter-btn ${activeFilter === filter ? 'active' : ''}`}
-              onClick={() => setActiveFilter(filter)}
-            >
-              {filter}
+      <div className="wrap">
+        <Title>{t.workTitle}</Title>
+        <div className="filters" role="group" aria-label={t.workTitle}>
+          {[null, ...filters].map((tag) => (
+            <button key={tag ?? 'all'} type="button" aria-pressed={filter === tag} onClick={() => setFilter(tag)}>
+              {filter === tag && <motion.i layoutId="filter" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+              <span>{tag ?? t.all}</span>
             </button>
           ))}
         </div>
 
-        <motion.div
-          className="work-grid"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-        >
-          {filteredProjects.map((project) => (
-            <motion.div
-              layout
-              key={project.id}
-              className="work-card"
-              variants={itemVariants}
-              whileHover={{ y: -10 }}
-              onClick={() => setSelectedProject(project)}
-              style={{ cursor: 'pointer' }}
-            >
-              <div className="work-card-header">
-                <h3>{project.title}</h3>
-                <motion.svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  whileHover={{ x: 5, y: -5 }}
-                  transition={{ duration: 0.2 }}
-                >
-                  <path d="M7 17L17 7" />
-                  <path d="M7 7h10v10" />
-                </motion.svg>
-              </div>
-
-              <p className="work-description">{project.description}</p>
-
-              <div className="work-tags">
-                {project.tags.map((tag) => (
-                  <span key={tag} className="work-tag">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
+        <div className={`cards ${shown.length % 2 ? 'odd' : ''}`}>
+          <AnimatePresence mode="popLayout">
+            {shown.map((project) => (
+              <motion.article
+                key={project.id}
+                layout="position"
+                initial={{ opacity: 0, y: 50 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.94 }}
+                viewport={{ once: true, margin: '0px 0px -40px' }}
+                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <Cover project={project} />
+                <div className="text">
+                  <h3>
+                    <button type="button" onClick={() => setOpenId(project.id)}>{project.title}</button>
+                  </h3>
+                  <p>{(lang === 'uz' && project.longDescription) || project.description}</p>
+                  <p className="tags">{project.tags.join(', ')}</p>
+                  <span className="more" aria-hidden="true">{t.details}</span>
+                </div>
+              </motion.article>
+            ))}
+          </AnimatePresence>
+        </div>
       </div>
 
-      {/* PROJECT DETAILS MODAL */}
-      <AnimatePresence>
-        {selectedProject && (
-          <motion.div 
-            className="project-modal-overlay"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setSelectedProject(null)}
-          >
-            <motion.div 
-              className="project-modal"
-              initial={{ scale: 0.9, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 20 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button className="modal-close-btn" onClick={() => setSelectedProject(null)}>&times;</button>
-              
-              {selectedProject.imageUrl && (
-                <div className="modal-image-container">
-                  <img src={selectedProject.imageUrl} alt={selectedProject.title} className="modal-image" />
-                </div>
-              )}
-
-              <h3 className="modal-title">{selectedProject.title}</h3>
-              
-              <div className="modal-tags">
-                {selectedProject.tags.map((tag) => (
-                  <span key={tag} className="modal-tag">{tag}</span>
-                ))}
-              </div>
-
-              <div className="modal-body">
-                <p className="modal-short-desc">{selectedProject.description}</p>
-                {selectedProject.longDescription && (
-                  <div className="modal-long-desc">
-                    <h4>Batafsil ma'lumot:</h4>
-                    <p>{selectedProject.longDescription}</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="modal-actions">
-                {selectedProject.link && selectedProject.link !== '#' && (
-                  <a href={selectedProject.link} target="_blank" rel="noreferrer" className="btn-primary-link">View Live</a>
-                )}
-                {selectedProject.githubLink && (
-                  <a href={selectedProject.githubLink} target="_blank" rel="noreferrer" className="btn-secondary-link">View Source Code</a>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {open && (
+        <Dialog label={open.title} onClose={() => setOpenId(null)}>
+          <Cover project={open} />
+          <div className="body">
+            <h2>{open.title}</h2>
+            <p className="tags">{open.tags.join(', ')}</p>
+            <p>{open.description}</p>
+            {open.longDescription && <p>{open.longDescription}</p>}
+            <div className="actions">
+              {isLink(open.link) && <a className="btn" href={open.link} target="_blank" rel="noreferrer">{t.live}</a>}
+              {isLink(open.githubLink) && <a className="btn line" href={open.githubLink} target="_blank" rel="noreferrer">{t.code}</a>}
+            </div>
+          </div>
+        </Dialog>
+      )}
     </section>
   );
 }

@@ -1,79 +1,55 @@
-import { motion } from 'framer-motion';
-import { useInView } from '../hooks/useInView';
-import '../styles/about.css';
+import { useEffect, useRef, useState } from 'react';
+import { animate, motion, useInView, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { useLang } from '../i18n';
+import { Reveal, Title } from './Motion';
+import Rosette from './Rosette';
+
+function Count({ to }) {
+  const ref = useRef(null);
+  const seen = useInView(ref, { once: true });
+  const still = useReducedMotion();
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    if (!seen || still) return;
+    const run = animate(0, to, { duration: 1.4, ease: 'easeOut', onUpdate: (v) => setValue(Math.round(v)) });
+    return () => run.stop();
+  }, [seen, still, to]);
+
+  return <b ref={ref}>{still ? to : value}+</b>;
+}
 
 export default function About() {
-  const ref = useInView();
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.2 },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.8 },
-    },
-  };
+  const { t } = useLang();
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
+  const rotate = useTransform(scrollYProgress, [0, 1], [-35, 35]);
 
   return (
     <section className="about" id="about" ref={ref}>
-      <div className="container">
-
-        <motion.div
-          className="section-header"
-          initial={{ opacity: 0, y: -20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: true }}
-        >
-          <h2>About Me</h2>
-          <div className="underline"></div>
-        </motion.div>
-
-        <motion.div
-          className="about-content"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-        >
-
-          <motion.div className="about-text-block" variants={containerVariants}>
-            <motion.p variants={itemVariants} className="about-text">
-              I’m a backend developer with a strong foundation in building clean, reliable,
-              and scalable server-side applications. My main tech stack includes Java,
-              Spring Boot, Node.js, TypeScript and NestJS. I focus on applying modern
-              architectural principles and industry best practices to deliver maintainable
-              and high-quality backend systems.
-            </motion.p>
-
-            <motion.p variants={itemVariants} className="about-text">
-              Throughout my journey, I’ve built authentication systems, REST APIs, CRM platforms,
-              FastFood delivery backends, Telegram bot integrations and numerous real-world CRUD
-              applications. I enjoy solving complex backend challenges, designing efficient data flows,
-              and creating production-ready solutions that perform reliably under high load.
-            </motion.p>
-
-            <motion.div variants={itemVariants} className="about-stats">
-              <div className="stat">
-                <h3>1+</h3>
-                <p>Years Experience</p>
-              </div>
-              <div className="stat">
-                <h3>20+</h3>
-                <p>Projects Completed</p>
-              </div>
-            </motion.div>
-          </motion.div>
-
-        </motion.div>
+      <div className="wrap">
+        <div className="portrait">
+          <motion.div className="halo" style={{ rotate }}><Rosette full seed={0} /></motion.div>
+          <motion.img
+            src="/portrait.webp"
+            alt={t.photoAlt}
+            width="525"
+            height="525"
+            loading="lazy"
+            initial={{ scale: 0.6, rotate: -25, opacity: 0 }}
+            whileInView={{ scale: 1, rotate: 0, opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ type: 'spring', stiffness: 90, damping: 14 }}
+          />
+        </div>
+        <div>
+          <Title>{t.aboutTitle}</Title>
+          {t.about.map((text, i) => <Reveal as="p" key={i} delay={0.1 * i}>{text}</Reveal>)}
+          <Reveal className="stats" delay={0.2}>
+            <p><Count to={1} />{t.years}</p>
+            <p><Count to={20} />{t.projects}</p>
+          </Reveal>
+        </div>
       </div>
     </section>
   );

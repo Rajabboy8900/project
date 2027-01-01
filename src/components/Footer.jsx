@@ -1,33 +1,18 @@
-import { motion } from 'framer-motion';
-import '../styles/footer.css';
+import { useLang } from '../i18n';
+import { socials } from '../links';
+import { track } from '../lib/api';
 
 export default function Footer() {
-  const currentYear = new Date().getFullYear();
-
+  const { t } = useLang();
   return (
-    <motion.footer
-      className="footer"
-      initial={{ opacity: 0 }}
-      whileInView={{ opacity: 1 }}
-      transition={{ duration: 0.6 }}
-      viewport={{ once: true }}
-    >
-      <div className="container">
-        <div className="footer-content">
-          <p>&copy; {currentYear} Rajabboy. All rights reserved.</p>
-          <div className="footer-links">
-            <motion.a href="#" whileHover={{ y: -2 }} whileTap={{ scale: 0.95 }}>
-              Privacy
-            </motion.a>
-            <motion.a href="#" whileHover={{ y: -2 }} whileTap={{ scale: 0.95 }}>
-              Terms
-            </motion.a>
-            <motion.a href="#" whileHover={{ y: -2 }} whileTap={{ scale: 0.95 }}>
-              GitHub
-            </motion.a>
-          </div>
-        </div>
+    <footer>
+      <div className="wrap">
+        <p>© {new Date().getFullYear()} Rajabboy</p>
+        {socials.map(({ type, label, href }) => (
+          <a key={type} href={href} target="_blank" rel="noreferrer" onClick={() => track('click', { type })}>{label}</a>
+        ))}
+        <a href="#home">{t.top}</a>
       </div>
-    </motion.footer>
+    </footer>
   );
 }

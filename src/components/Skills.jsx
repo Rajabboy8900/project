@@ -1,116 +1,41 @@
 import { motion } from 'framer-motion';
-import { useState, useEffect } from 'react';
-import { API_URL } from '../config';
-import '../styles/skills.css';
+import { useLang } from '../i18n';
+import { Reveal, Title } from './Motion';
 
-const defaultSkillCategories = [
-  {
-    name: 'Backend',
-    skills: [
-      "JavaScript",
-      "TypeScript",
-      "Node.js",
-      "Express.js",
-      "NestJS",
-      "Java (intermediate)",
-      "Spring Boot ",
-      "Spring WebFlux (basic)",
-      "SQL",
-      "HTML (basic)",
-      "CSS (basic)"
-    ]
-  },
-  {
-    name: 'Databases',
-    skills: ['PostgreSQL', 'MongoDB', 'Mongoose', 'TypeORM', 'MySQL'],
-  },
-  {
-    name: 'DevOps',
-    skills: ['Docker', 'AWS', 'CI/CD', 'Linux'],
-  },
-  {
-    name: 'Tools',
-    skills: ['Git', 'REST APIs', 'GraphQL', 'Postman', 'VS Code'],
-  },
-];
+const ORDER = ['Backend', 'Databases', 'DevOps', 'Tools'];
 
-export default function Skills() {
-  const [skillCategories, setSkillCategories] = useState(defaultSkillCategories);
-
-  useEffect(() => {
-    fetch(`${API_URL}/api/skills`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          const categories = ['Backend', 'Databases', 'DevOps', 'Tools'];
-          const grouped = categories.map((cat) => ({
-            name: cat,
-            skills: data.filter((s) => s.category === cat).map((s) => s.name),
-          }));
-          setSkillCategories(grouped);
-        }
-      })
-      .catch((err) => console.log('Error fetching skills, using static data', err));
-  }, []);
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6 },
-    },
-  };
+export default function Skills({ skills }) {
+  const { t } = useLang();
+  const groups = [...new Set([...ORDER, ...skills.map((s) => s.category)])]
+    .map((name) => ({ name, items: skills.filter((s) => s.category === name) }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <section className="skills" id="skills">
-      <div className="container">
-        <motion.div
-          className="section-header"
-          initial={{ opacity: 0, y: -20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          viewport={{ once: true }}
-        >
-          <h2>Skills</h2>
-          <div className="underline"></div>
-        </motion.div>
-
-        <motion.div
-          className="skills-grid"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-        >
-          {skillCategories.map((category) => (
-            <motion.div key={category.name} className="skill-card" variants={itemVariants}>
-              <h3>{category.name}</h3>
-              <div className="skill-tags">
-                {category.skills.map((skill) => (
-                  <motion.span
-                    key={skill}
-                    className="skill-tag"
-                    whileHover={{ scale: 1.05, y: -2 }}
-                    whileTap={{ scale: 0.95 }}
-                  >
-                    {skill}
-                  </motion.span>
-                ))}
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
+      <div className="wrap">
+        <Title>{t.skillsTitle}</Title>
+        {groups.map(({ name, items }) => (
+          <div className="group" key={name}>
+            <Reveal as="h3">{t.cats[name] ?? name}</Reveal>
+            <motion.ul
+              initial="off"
+              whileInView="on"
+              viewport={{ once: true, margin: '0px 0px -40px' }}
+              transition={{ staggerChildren: 0.045 }}
+            >
+              {items.map((skill) => (
+                <motion.li
+                  key={skill.id ?? skill.name}
+                  variants={{ off: { opacity: 0, scale: 0.4, rotate: -14 }, on: { opacity: 1, scale: 1, rotate: 0 } }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 17 }}
+                  whileHover={{ y: -6, rotate: -2 }}
+                >
+                  <span>{skill.name}</span>
+                </motion.li>
+              ))}
+            </motion.ul>
+          </div>
+        ))}
       </div>
     </section>
   );

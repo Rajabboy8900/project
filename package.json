@@ -8,10 +8,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "@fontsource-variable/red-hat-display": "^6.0.1",
+    "@fontsource-variable/red-hat-text": "^6.0.1",
     "framer-motion": "^10.16.16",
-    "clsx": "^2.1.0"
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.2.1",
