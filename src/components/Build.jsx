@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { useLang } from '../i18n';
-import { DARK, disc, easeBoth, easeIn, easeOut, layout, mix, MONO, PALE, part, sizeToFit, write } from '../lib/draw';
+import { DARK, disc, easeBoth, easeIn, easeOut, layout, MONO, PALE, part, SANS, sizeToFit, write } from '../lib/draw';
 import { play } from '../lib/sound';
 import Scene from './Scene';
 
@@ -34,14 +34,36 @@ function poster(c, word, x, y, size, come, leave) {
   c.restore();
 }
 
-/** A pen draws a pair of braces; what I build then passes through them. */
+function fill(c, text, width) {
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const longer = `${lines.at(-1)} ${word}`.trim();
+    if (c.measureText(longer).width > width) lines.push(word);
+    else lines[lines.length - 1] = longer;
+  }
+  return lines;
+}
+
+/** As few lines as fit in `width`, of about the same length. */
+function wrap(c, text, width) {
+  let lines = fill(c, text, width);
+  for (let w = width * 0.95; w > width / 3; w *= 0.95) {
+    const next = fill(c, text, w);
+    if (next.length > lines.length) break;
+    lines = next;
+  }
+  return lines;
+}
+
+/** A pen draws a pair of braces; moments from real projects then pass through them. */
 export default function Build() {
   const { t } = useLang();
   const layer = useRef(null);
   const last = useRef(-1);
 
   const draw = useCallback(({ c, W, H, p }) => {
-    const reach = Math.min(760, W / 2 - 62);
+    const wide = W > 1400;
+    const reach = Math.min(860, W / 2 - 62);
     const side = (ctx, s, paint) => {
       ctx.save();
       ctx.translate(W / 2, H / 2);
@@ -59,25 +81,22 @@ export default function Build() {
     a.setTransform(1, 0, 0, 1, 0, 0);
     a.clearRect(0, 0, canvas.width, canvas.height);
     a.setTransform(c.getTransform());
-    const fill = easeBoth(part(p, 0.2, 0.09));
-    if (fill) {
+    const ink = easeBoth(part(p, 0.2, 0.09));
+    if (ink) {
       a.save();
       a.beginPath();
-      a.rect(0, H / 2 + 420 - fill * 840, W, 900);
+      a.rect(0, H / 2 + 420 - ink * 840, W, 900);
       a.clip();
       for (const s of [1, -1]) side(a, s, (ctx) => { ctx.fillStyle = DARK; ctx.fill(brace); });
       a.restore();
     }
     a.globalCompositeOperation = 'xor';
-    // Short words sit between the braces, long ones run across them
-    const wide = W > 1400;
-    const widthFor = (word) => (wide ? (word.length < 10 ? 1040 : 1560) : W - 90);
     const now = Math.min(t.build.length - 1, Math.floor((p - FIRST + 0.02) / EACH));
-    t.build.forEach((word, i) => {
+    t.build.forEach(({ then: word }, i) => {
       if (Math.abs(i - now) > 1) return;
       const from = FIRST + i * EACH;
       const isLast = i === t.build.length - 1;
-      poster(a, word, W / 2, H / 2, sizeToFit(word, widthFor(word)), part(p, from - 0.02, 0.06), isLast ? 0 : part(p, from + EACH - 0.045, 0.05));
+      poster(a, word, W / 2, H / 2, sizeToFit(word, wide ? 2 * (reach - 200) - 70 : W - 90), part(p, from - 0.02, 0.06), isLast ? 0 : part(p, from + EACH - 0.045, 0.05));
     });
     a.globalCompositeOperation = 'source-over';
     c.save();
@@ -121,19 +140,44 @@ export default function Build() {
       c.lineWidth = 3;
       c.stroke();
       c.globalAlpha = 1;
-      write(c, 'backend.svg', W / 2, H / 2 + 10, `600 32px ${MONO}`, DARK, { align: 'center', alpha });
+      // The question is written out while the pen works; the words that follow answer it
+      const font = `${wide ? 80 : 70}px Borel`;
+      c.font = font;
+      const lines = wrap(c, t.buildAsk, wide ? 1040 : W - 80);
+      const top = wide ? H / 2 + 30 - (lines.length - 1) * 60 : H / 2 - 400 - lines.length * 110;
+      lines.forEach((line, i) => {
+        const width = c.measureText(line).width;
+        const y = top + i * 120;
+        c.save();
+        c.beginPath();
+        c.rect(W / 2 - width / 2 - 14, y - 100, (width + 28) * part(p, 0.01 + (i * 0.15) / lines.length, 0.15 / lines.length), 160);
+        c.clip();
+        write(c, line, W / 2, y, font, DARK, { align: 'center', alpha: 1 - part(p, 0.24, 0.03) });
+        c.restore();
+      });
     }
-    write(c, t.buildTitle, W / 2, H / 2 - (wide ? 300 : 470), '76px Borel', DARK, { align: 'center', alpha: part(p, 0.27, 0.04) * (1 - part(p, 0.9, 0.03)) });
+    // What happened above the poster, how it is handled below
+    const moment = t.build[now];
+    if (moment) {
+      const from = FIRST + now * EACH;
+      const alpha = part(p, from + 0.005, 0.03) * (1 - part(p, from + EACH - 0.045, 0.025));
+      write(c, moment.when, W / 2, H / 2 - (wide ? 290 : 470), '76px Borel', DARK, { align: 'center', alpha });
+      const font = `550 ${wide ? 40 : 46}px ${SANS}`;
+      c.font = font;
+      const lines = wrap(c, moment.how, wide ? 980 : W - 110);
+      const y = H / 2 + (wide ? 265 : 500);
+      lines.forEach((line, i) => write(c, line, W / 2, y + i * 56, font, DARK, { align: 'center', alpha }));
+      write(c, moment.from, W / 2, y + lines.length * 56 + 18, `500 ${wide ? 26 : 32}px ${MONO}`, DARK, { align: 'center', alpha });
+    }
 
     // Ends as one dot that takes the page back to dark
-    const end = part(p, 0.9, 0.1);
-    disc(c, W / 2, mix(H / 2 + 300, H / 2, end), easeIn(end) * Math.hypot(W, H) * 0.55 + 20 * part(p, 0.84, 0.03), DARK);
+    disc(c, W / 2, H / 2, easeIn(part(p, 0.9, 0.1)) * Math.hypot(W, H) * 0.55, DARK);
   }, [t]);
 
   return (
     <section className="scene build">
-      <h2 className="sr">{t.buildTitle}</h2>
-      <ul className="sr">{t.build.map((word) => <li key={word}>{word}</li>)}</ul>
+      <h2 className="sr">{t.buildAsk}</h2>
+      <ul className="sr">{t.build.map((m) => <li key={m.then}>{m.when}: {m.then}. {m.how} ({m.from})</li>)}</ul>
       <Scene draw={draw} still={0.4} />
     </section>
   );

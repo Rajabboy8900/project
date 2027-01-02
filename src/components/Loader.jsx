@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useLang } from '../i18n';
-import { DARK, DIM, disc, easeBoth, easeIn, easeOut, glow, GREEN, layout, mix, MONO, overshoot, PALE, part, SANS, sizeToFit, write } from '../lib/draw';
+import { DARK, disc, easeBoth, easeIn, easeOut, glow, GREEN, layout, mix, overshoot, PALE, part, SANS, sizeToFit, write } from '../lib/draw';
 import Scene from './Scene';
 
 const LENGTH = 3.05;
@@ -35,7 +35,10 @@ function pointer(c, x, y, press) {
   c.restore();
 }
 
-function hello({ c, W, H, t }, word) {
+/** Index into the morning, afternoon and evening greetings. */
+const timeOfDay = (hour = new Date().getHours()) => (hour >= 5 && hour < 11 ? 0 : hour >= 11 && hour < 18 ? 1 : 2);
+
+function hello({ c, W, H, t }, word, daytime) {
   const size = Math.min(420, sizeToFit(word, W * 0.66));
   const { xs, width, cap } = layout(word, size);
   const left = W / 2 - width / 2 - 30;
@@ -43,10 +46,14 @@ function hello({ c, W, H, t }, word) {
   const step = 0.8 / word.length;
   const fade = 1 - part(t, 2.5, 0.3);
 
-  [`app.get('/${word.toLowerCase()}', (req, res) => {`, `  res.send('${word}.');`, '});'].forEach((line, i) => {
-    const typed = line.slice(0, Math.max(0, Math.floor((t - 0.2 - i * 0.4) / 0.014)));
-    write(c, typed, left, base - cap - 190 + i * 38, `400 24px ${MONO}`, DIM, { alpha: fade });
-  });
+  // A greeting for the visitor's own time of day, written in by hand
+  c.save();
+  c.font = '72px Borel';
+  c.beginPath();
+  c.rect(left - 12, base - cap - 190, (c.measureText(daytime).width + 24) * easeBoth(part(t, 0.5, 0.8)), 150);
+  c.clip();
+  write(c, daytime, left, base - cap - 78, '72px Borel', GREEN, { alpha: fade });
+  c.restore();
 
   // The letters are typed in, and later fly off one after another
   const count = Math.floor((t - 0.3) / step) + 1;
@@ -100,6 +107,7 @@ export default function Loader({ onDone }) {
   const { t } = useLang();
   const ended = useRef(false);
   const word = t.hello.toUpperCase();
+  const daytime = t.daytime[timeOfDay()];
 
   useEffect(() => {
     try {
@@ -113,12 +121,12 @@ export default function Loader({ onDone }) {
   }, [onDone]);
 
   const draw = useCallback((s) => {
-    hello(s, word);
+    hello(s, word, daytime);
     if (s.t >= LENGTH && !ended.current) {
       ended.current = true;
       onDone();
     }
-  }, [word, onDone]);
+  }, [word, daytime, onDone]);
 
   return (
     <motion.div className="loader" aria-hidden="true" onClick={onDone} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
