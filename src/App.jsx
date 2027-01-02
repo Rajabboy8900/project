@@ -2,10 +2,12 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import About from './components/About';
 import Blog from './components/Blog';
+import Build from './components/Build';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import Hero from './components/Hero';
 import Cursor from './components/Cursor';
+import Journey from './components/Journey';
 import Loader, { shouldGreet } from './components/Loader';
 import Navigation from './components/Navigation';
 import Skills from './components/Skills';
@@ -50,8 +52,10 @@ function Site() {
       <main>
         <Hero ready={!greeting} />
         <About />
+        <Build />
         <Skills skills={skills} />
         <Work projects={projects} skills={skills} />
+        <Journey />
         {blogs.length > 0 && <Blog blogs={blogs} />}
         <Contact />
       </main>

@@ -1,0 +1,140 @@
+import { useCallback, useRef } from 'react';
+import { useLang } from '../i18n';
+import { DARK, disc, easeBoth, easeIn, easeOut, layout, mix, MONO, PALE, part, sizeToFit, write } from '../lib/draw';
+import { play } from '../lib/sound';
+import Scene from './Scene';
+
+// A left curly brace, 800 tall, centred on its tip
+const OUTLINE = 'M200-400C90-400 50-360 50-260L50-120C50-60 20-45-40-45L-40 45C20 45 50 60 50 120L50 260C50 360 90 400 200 400L200 310C155 310 145 295 145 250L145 110C145 45 120 15 80 0C120-15 145-45 145-110L145-250C145-295 155-310 200-310Z';
+const brace = new Path2D(OUTLINE);
+const ruler = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+ruler.setAttribute('d', OUTLINE);
+const LENGTH = ruler.getTotalLength();
+const POINTS = Array.from({ length: 19 }, (_, i) => ruler.getPointAtLength((LENGTH * i) / 18));
+
+const FIRST = 0.3; // where the words begin
+const EACH = 0.15;
+
+/** A poster word whose letters climb in from behind an edge, and leave the same way. */
+function poster(c, word, x, y, size, come, leave) {
+  const { xs, width, cap } = layout(word, size);
+  const base = y + cap / 2;
+  const n = word.length;
+  c.save();
+  c.beginPath();
+  c.rect(x - width / 2 - 40, base - cap * 1.25, width + 80, cap * 1.28);
+  c.clip();
+  c.font = `${size}px Anton`;
+  c.fillStyle = DARK;
+  [...word].forEach((letter, i) => {
+    const late = (i / n) * 0.5;
+    const shift = (1 - easeOut(part(come, late, 0.5)) - easeIn(part(leave, late, 0.5))) * cap * 1.4;
+    c.fillText(letter, x - width / 2 + xs[i], base + shift);
+  });
+  c.restore();
+}
+
+/** A pen draws a pair of braces; what I build then passes through them. */
+export default function Build() {
+  const { t } = useLang();
+  const layer = useRef(null);
+  const last = useRef(-1);
+
+  const draw = useCallback(({ c, W, H, p }) => {
+    const reach = Math.min(760, W / 2 - 62);
+    const side = (ctx, s, paint) => {
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(s, 1);
+      ctx.translate(-reach, 0);
+      paint(ctx);
+      ctx.restore();
+    };
+
+    // Braces and word share a layer where overlapping ink cancels out
+    layer.current ??= document.createElement('canvas');
+    const canvas = layer.current;
+    const a = canvas.getContext('2d');
+    if (canvas.width !== c.canvas.width || canvas.height !== c.canvas.height) Object.assign(canvas, { width: c.canvas.width, height: c.canvas.height });
+    a.setTransform(1, 0, 0, 1, 0, 0);
+    a.clearRect(0, 0, canvas.width, canvas.height);
+    a.setTransform(c.getTransform());
+    const fill = easeBoth(part(p, 0.2, 0.09));
+    if (fill) {
+      a.save();
+      a.beginPath();
+      a.rect(0, H / 2 + 420 - fill * 840, W, 900);
+      a.clip();
+      for (const s of [1, -1]) side(a, s, (ctx) => { ctx.fillStyle = DARK; ctx.fill(brace); });
+      a.restore();
+    }
+    a.globalCompositeOperation = 'xor';
+    // Short words sit between the braces, long ones run across them
+    const wide = W > 1400;
+    const widthFor = (word) => (wide ? (word.length < 10 ? 1040 : 1560) : W - 90);
+    const now = Math.min(t.build.length - 1, Math.floor((p - FIRST + 0.02) / EACH));
+    t.build.forEach((word, i) => {
+      if (Math.abs(i - now) > 1) return;
+      const from = FIRST + i * EACH;
+      const isLast = i === t.build.length - 1;
+      poster(a, word, W / 2, H / 2, sizeToFit(word, widthFor(word)), part(p, from - 0.02, 0.06), isLast ? 0 : part(p, from + EACH - 0.045, 0.05));
+    });
+    a.globalCompositeOperation = 'source-over';
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(canvas, 0, 0);
+    c.restore();
+
+    if (now !== last.current) {
+      if (last.current !== -1 || now === 0) play('whoosh');
+      last.current = now;
+    }
+
+    // The pen tool at work
+    if (p < 0.29) {
+      let pen = null;
+      for (const [s, from] of [[1, 0], [-1, 0.1]]) {
+        const q = part(p, from, 0.1);
+        side(c, s, (ctx) => {
+          ctx.strokeStyle = DARK;
+          ctx.lineWidth = 5;
+          ctx.setLineDash([LENGTH * q, LENGTH]);
+          if (q) ctx.stroke(brace);
+          ctx.setLineDash([]);
+          ctx.lineWidth = 3;
+          ctx.fillStyle = PALE;
+          POINTS.slice(0, q ? Math.floor(18 * q) + 1 : 0).forEach(({ x, y }) => {
+            ctx.fillRect(x - 7, y - 7, 14, 14);
+            ctx.strokeRect(x - 7, y - 7, 14, 14);
+          });
+        });
+        if (q || !pen) {
+          const at = ruler.getPointAtLength(LENGTH * q);
+          pen = [W / 2 + s * (at.x - reach), H / 2 + at.y];
+        }
+      }
+      const alpha = 1 - part(p, 0.2, 0.02);
+      c.globalAlpha = alpha;
+      c.strokeStyle = DARK;
+      c.beginPath();
+      c.arc(pen[0], pen[1], 16, 0, 7);
+      c.lineWidth = 3;
+      c.stroke();
+      c.globalAlpha = 1;
+      write(c, 'backend.svg', W / 2, H / 2 + 10, `600 32px ${MONO}`, DARK, { align: 'center', alpha });
+    }
+    write(c, t.buildTitle, W / 2, H / 2 - (wide ? 300 : 470), '76px Borel', DARK, { align: 'center', alpha: part(p, 0.27, 0.04) * (1 - part(p, 0.9, 0.03)) });
+
+    // Ends as one dot that takes the page back to dark
+    const end = part(p, 0.9, 0.1);
+    disc(c, W / 2, mix(H / 2 + 300, H / 2, end), easeIn(end) * Math.hypot(W, H) * 0.55 + 20 * part(p, 0.84, 0.03), DARK);
+  }, [t]);
+
+  return (
+    <section className="scene build">
+      <h2 className="sr">{t.buildTitle}</h2>
+      <ul className="sr">{t.build.map((word) => <li key={word}>{word}</li>)}</ul>
+      <Scene draw={draw} still={0.4} />
+    </section>
+  );
+}

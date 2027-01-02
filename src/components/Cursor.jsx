@@ -4,7 +4,7 @@ import { motion, useMotionValue, useSpring } from 'framer-motion';
 const spring = { stiffness: 420, damping: 34, mass: 0.6 };
 
 // Surfaces painted in the light colour, where the dot has to be dark
-const LIGHT = '.hero, .nav:not(.solid), .cards article, .rows li, .btn:not(.line), .toy:nth-child(odd), .close, footer';
+const LIGHT = '.hero, .build, .nav:not(.solid), .cards article, .rows li, .btn:not(.line), .toy:nth-child(odd), .close, footer';
 
 /** A dot that trails the real cursor and swells over anything clickable. */
 export default function Cursor() {
