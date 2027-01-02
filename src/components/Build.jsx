@@ -61,7 +61,12 @@ export default function Build() {
   const layer = useRef(null);
   const last = useRef(-1);
 
-  const draw = useCallback(({ c, W, H, p }) => {
+  const draw = useCallback(({ c, W: w, H: h, p }) => {
+    // Squarish windows are too narrow for the side-by-side layout and too short for the
+    // stacked one, so there everything is drawn smaller
+    const k = w > 1400 ? 1 : Math.min(1, h / 1500);
+    const [W, H] = [w / k, h / k];
+    c.scale(k, k);
     const wide = W > 1400;
     const reach = Math.min(860, W / 2 - 62);
     const side = (ctx, s, paint) => {
